@@ -2,7 +2,30 @@
 
 Reviewed 2026-12-07 against the design goal: **a Melee-style platform fighter with a DBFZ-style combo and tag system. It should have simple Smash-like inputs, an airdash, and the speed of DBFZ and Melee.**
 
-The code in `platform_fighter/` is the chat export, committed unchanged. This review does not fix anything yet.
+## Status update (same day, after fixes)
+
+The review below describes the original chat export. Since then:
+
+- **Every P0 and P1 issue below is fixed,** both the handoff list (#1–#16) and N1–N15. Each fix is covered by `platform_fighter/tests/smoke_test.gd`, which passes 50/50 in Godot 4.3.
+- **A playable training room now exists:** scenes, Input Map, 10 moves, a HUD and a camera.
+- **The owner's design answers are built in** (recorded in `platform_fighter/DESIGN.md`):
+  - health bars;
+  - facing follows movement;
+  - hold-away blocking, with lows and overheads;
+  - an aimable dash with 3 regenerating charges, an airdash, chaining, and wavedash into floors and walls;
+  - an invincible dodge, where a successful dodge knocks the attacker down;
+  - directional normals and the L > M > H > S golden sequence;
+  - hitstun decay.
+- **Some unused code was removed** because the design doesn't include it: Roman Cancel, the auto-combo, recoverable health, and bounce/OTG counters that were never wired.
+- **Bugs found while building:**
+  - Presses made during hit stop expired before the freeze ended. The buffer clock now pauses during hit stop.
+  - Buffered presses resolved with the direction held later instead of at the press, so a buffered down+heavy came out as 5H.
+  - A grounded hit that lifted the defender slightly caused a hard knockdown.
+- **Still to build:** signature moves, supers, energy, the reversal and grab, KO rules, a large stage. See `platform_fighter/CLAUDE.md`.
+
+---
+
+The code in `platform_fighter/` was the chat export, committed unchanged in the first commit. The review below is of that version.
 
 ## How this was checked
 
