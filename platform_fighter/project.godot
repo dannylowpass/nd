@@ -1,0 +1,18 @@
+; Engine configuration file.
+; Minimal stub. Claude Code: add the Input Map and set run/main_scene
+; once scenes/training_stage.tscn exists (see CLAUDE.md).
+
+config_version=5
+
+[application]
+
+config/name="Platform Fighter"
+config/features=PackedStringArray("4.3")
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
