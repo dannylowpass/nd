@@ -16,6 +16,7 @@ signal knocked_out
 @export var character_stats: CharacterStats
 @export_range(1, 2) var player_index: int = 1
 @export var initial_facing: int = 1
+## Tint for the placeholder shapes, used only when there is no sprite art.
 @export var body_color: Color = Color(0.3, 0.6, 1.0)
 
 @onready var state_machine: StateMachine = $StateMachine
@@ -55,8 +56,7 @@ func _ready() -> void:
 	hurtbox.dodge_succeeded.connect(_on_dodge_succeeded)
 	state_machine.setup(self, "IdleState")
 
-	if visual:
-		visual.modulate = body_color
+	_setup_visual()
 
 
 func _physics_process(delta: float) -> void:
@@ -71,6 +71,23 @@ func _physics_process(delta: float) -> void:
 	hitbox_manager.tick()
 	if visual:
 		visual.scale.x = movement_controller.facing
+
+
+## Uses the sprite art if it exists (player 2 gets the alternate palette);
+## otherwise falls back to the tinted placeholder shapes.
+func _setup_visual() -> void:
+	if visual == null:
+		return
+	var sprite := visual.get_node_or_null("Sprite") as SpriteAnimator
+	if sprite and sprite.setup(self, player_index == 2):
+		for n in ["Body", "Nose"]:
+			var shape := visual.get_node_or_null(n) as CanvasItem
+			if shape:
+				shape.visible = false
+	else:
+		if sprite:
+			sprite.visible = false
+		visual.modulate = body_color
 
 
 ## Puts the character back to a neutral standing state (used by resets).

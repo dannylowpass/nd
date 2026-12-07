@@ -63,9 +63,12 @@ The golden sequence is **L > M > H > S**. A move can cancel up the chain once it
 
 - `player/`: the character. `player.gd` owns the per-frame order; there are components and one script per state.
 - `player/moves/*.tres`: move data (frame data, hitbox, cancels). Edit these in the inspector.
+- `art/`: `raw/` holds the original green-screen images (Godot ignores it); `sprites/` holds the processed, game-ready poses. `ART_BRIEF.md` is the brief for generating art.
+- `player/visual/`: `sprite_animator.gd` picks a pose from the character's state; `palette_swap.gdshader` recolours player 2 (navy gi to crimson, red sash to navy).
+- `tools/process_sprites.py`: keys out the green, matches every pose's size to idle and puts the feet in the same spot (`python3 tools/process_sprites.py art/raw/fighter art/sprites/fighter`; needs Pillow and numpy).
 - `training/`: the training room layer. Nothing in `player/` depends on it.
 - `tools/build_project.gd`: regenerates the Input Map, moves and scenes.
-- `tests/smoke_test.gd`: a headless test that plays scripted inputs and checks 50 behaviours.
+- `tests/smoke_test.gd`: a headless test that plays scripted inputs and checks 55 behaviours.
 
 To run the tests from the command line:
 

@@ -267,6 +267,7 @@ func _build_player_scene() -> void:
 	visual.name = "Visual"
 	visual.add_child(_poly([Vector2(-14, -56), Vector2(14, -56), Vector2(14, 0), Vector2(-14, 0)], Color.WHITE, "Body"))
 	visual.add_child(_poly([Vector2(14, -46), Vector2(26, -40), Vector2(14, -34)], Color(1, 1, 1, 0.8), "Nose"))
+	visual.add_child(_scripted(Sprite2D.new(), "res://player/visual/sprite_animator.gd", "Sprite"))
 	root.add_child(visual)
 
 	var sm := _scripted(Node.new(), "res://player/components/state_machine.gd", "StateMachine")

@@ -1,49 +1,50 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
-[ext_resource type="Script" path="res://player/player.gd" id="1_rarbi"]
-[ext_resource type="Resource" path="res://player/resources/default_stats.tres" id="2_8wrv5"]
-[ext_resource type="Script" path="res://player/components/state_machine.gd" id="3_fyfle"]
-[ext_resource type="Script" path="res://player/states/idle_state.gd" id="4_yt48m"]
-[ext_resource type="Script" path="res://player/states/walk_state.gd" id="5_k2tqe"]
-[ext_resource type="Script" path="res://player/states/crouch_state.gd" id="6_g7x04"]
-[ext_resource type="Script" path="res://player/states/jump_squat_state.gd" id="7_fh0da"]
-[ext_resource type="Script" path="res://player/states/air_state.gd" id="8_1jnnf"]
-[ext_resource type="Script" path="res://player/states/dash_state.gd" id="9_cdxj8"]
-[ext_resource type="Script" path="res://player/states/air_dash_state.gd" id="10_vjn4t"]
-[ext_resource type="Script" path="res://player/states/wave_land_state.gd" id="11_snmfr"]
-[ext_resource type="Script" path="res://player/states/dodge_state.gd" id="12_12mey"]
-[ext_resource type="Script" path="res://player/states/attack_state.gd" id="13_thx7o"]
-[ext_resource type="Script" path="res://player/states/landing_state.gd" id="14_mbn3o"]
-[ext_resource type="Script" path="res://player/states/hitstun_state.gd" id="15_xi8hs"]
-[ext_resource type="Script" path="res://player/states/knockdown_state.gd" id="16_pjjxo"]
-[ext_resource type="Script" path="res://player/states/blockstun_state.gd" id="17_8lgeb"]
-[ext_resource type="Script" path="res://player/components/input_buffer.gd" id="18_1ekry"]
-[ext_resource type="Script" path="res://player/components/movement_controller.gd" id="19_wite2"]
-[ext_resource type="Script" path="res://player/components/combo_manager.gd" id="20_i5gw4"]
-[ext_resource type="Script" path="res://player/components/cancel_system.gd" id="21_qj57l"]
-[ext_resource type="Script" path="res://player/components/hitbox_manager.gd" id="22_l0vbm"]
-[ext_resource type="Script" path="res://player/components/gauge_manager.gd" id="23_oijuk"]
-[ext_resource type="Script" path="res://player/components/hurtbox.gd" id="24_gc700"]
+[ext_resource type="Script" path="res://player/player.gd" id="1_xl4qs"]
+[ext_resource type="Resource" path="res://player/resources/default_stats.tres" id="2_8rmlp"]
+[ext_resource type="Script" path="res://player/visual/sprite_animator.gd" id="3_1mhe0"]
+[ext_resource type="Script" path="res://player/components/state_machine.gd" id="4_a0wst"]
+[ext_resource type="Script" path="res://player/states/idle_state.gd" id="5_2117o"]
+[ext_resource type="Script" path="res://player/states/walk_state.gd" id="6_siau8"]
+[ext_resource type="Script" path="res://player/states/crouch_state.gd" id="7_ylssm"]
+[ext_resource type="Script" path="res://player/states/jump_squat_state.gd" id="8_wgctj"]
+[ext_resource type="Script" path="res://player/states/air_state.gd" id="9_jwjrn"]
+[ext_resource type="Script" path="res://player/states/dash_state.gd" id="10_iv3mr"]
+[ext_resource type="Script" path="res://player/states/air_dash_state.gd" id="11_t81jq"]
+[ext_resource type="Script" path="res://player/states/wave_land_state.gd" id="12_rtxyg"]
+[ext_resource type="Script" path="res://player/states/dodge_state.gd" id="13_ms0gl"]
+[ext_resource type="Script" path="res://player/states/attack_state.gd" id="14_5xhr4"]
+[ext_resource type="Script" path="res://player/states/landing_state.gd" id="15_vgl0j"]
+[ext_resource type="Script" path="res://player/states/hitstun_state.gd" id="16_ej1jh"]
+[ext_resource type="Script" path="res://player/states/knockdown_state.gd" id="17_5ex0j"]
+[ext_resource type="Script" path="res://player/states/blockstun_state.gd" id="18_1o85e"]
+[ext_resource type="Script" path="res://player/components/input_buffer.gd" id="19_2tw3q"]
+[ext_resource type="Script" path="res://player/components/movement_controller.gd" id="20_ggumv"]
+[ext_resource type="Script" path="res://player/components/combo_manager.gd" id="21_2o5yp"]
+[ext_resource type="Script" path="res://player/components/cancel_system.gd" id="22_b01wx"]
+[ext_resource type="Script" path="res://player/components/hitbox_manager.gd" id="23_gpfpi"]
+[ext_resource type="Script" path="res://player/components/gauge_manager.gd" id="24_or0pi"]
+[ext_resource type="Script" path="res://player/components/hurtbox.gd" id="25_aga3p"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0r8ya"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_u7vfv"]
 size = Vector2(28, 56)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_vcedl"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ysfvd"]
 size = Vector2(30, 58)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_rarbi")
-character_stats = ExtResource("2_8wrv5")
+script = ExtResource("1_xl4qs")
+character_stats = ExtResource("2_8rmlp")
 player_index = 1
 initial_facing = 1
 body_color = Color(0.3, 0.6, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -28)
-shape = SubResource("RectangleShape2D_0r8ya")
+shape = SubResource("RectangleShape2D_u7vfv")
 
 [node name="Visual" type="Node2D" parent="."]
 
@@ -54,74 +55,79 @@ polygon = PackedVector2Array(-14, -56, 14, -56, 14, 0, -14, 0)
 color = Color(1, 1, 1, 0.8)
 polygon = PackedVector2Array(14, -46, 26, -40, 14, -34)
 
+[node name="Sprite" type="Sprite2D" parent="Visual"]
+script = ExtResource("3_1mhe0")
+sprite_folder = "res://art/sprites/fighter"
+pixel_scale = 0.31
+
 [node name="StateMachine" type="Node" parent="."]
-script = ExtResource("3_fyfle")
+script = ExtResource("4_a0wst")
 
 [node name="IdleState" type="Node" parent="StateMachine"]
-script = ExtResource("4_yt48m")
+script = ExtResource("5_2117o")
 
 [node name="WalkState" type="Node" parent="StateMachine"]
-script = ExtResource("5_k2tqe")
+script = ExtResource("6_siau8")
 
 [node name="CrouchState" type="Node" parent="StateMachine"]
-script = ExtResource("6_g7x04")
+script = ExtResource("7_ylssm")
 
 [node name="JumpSquatState" type="Node" parent="StateMachine"]
-script = ExtResource("7_fh0da")
+script = ExtResource("8_wgctj")
 
 [node name="AirState" type="Node" parent="StateMachine"]
-script = ExtResource("8_1jnnf")
+script = ExtResource("9_jwjrn")
 
 [node name="DashState" type="Node" parent="StateMachine"]
-script = ExtResource("9_cdxj8")
+script = ExtResource("10_iv3mr")
 
 [node name="AirDashState" type="Node" parent="StateMachine"]
-script = ExtResource("10_vjn4t")
+script = ExtResource("11_t81jq")
 
 [node name="WaveLandState" type="Node" parent="StateMachine"]
-script = ExtResource("11_snmfr")
+script = ExtResource("12_rtxyg")
 
 [node name="DodgeState" type="Node" parent="StateMachine"]
-script = ExtResource("12_12mey")
+script = ExtResource("13_ms0gl")
 
 [node name="AttackState" type="Node" parent="StateMachine"]
-script = ExtResource("13_thx7o")
+script = ExtResource("14_5xhr4")
 
 [node name="LandingState" type="Node" parent="StateMachine"]
-script = ExtResource("14_mbn3o")
+script = ExtResource("15_vgl0j")
 
 [node name="HitstunState" type="Node" parent="StateMachine"]
-script = ExtResource("15_xi8hs")
+script = ExtResource("16_ej1jh")
 
 [node name="KnockdownState" type="Node" parent="StateMachine"]
-script = ExtResource("16_pjjxo")
+script = ExtResource("17_5ex0j")
 
 [node name="BlockstunState" type="Node" parent="StateMachine"]
-script = ExtResource("17_8lgeb")
+script = ExtResource("18_1o85e")
 
 [node name="InputBuffer" type="Node" parent="."]
-script = ExtResource("18_1ekry")
+script = ExtResource("19_2tw3q")
 
 [node name="MovementController" type="Node" parent="."]
-script = ExtResource("19_wite2")
+script = ExtResource("20_ggumv")
 
 [node name="ComboManager" type="Node" parent="."]
-script = ExtResource("20_i5gw4")
+script = ExtResource("21_2o5yp")
 
 [node name="CancelSystem" type="Node" parent="."]
-script = ExtResource("21_qj57l")
+script = ExtResource("22_b01wx")
 
 [node name="HitboxManager" type="Node" parent="."]
-script = ExtResource("22_l0vbm")
+script = ExtResource("23_gpfpi")
 
 [node name="GaugeManager" type="Node" parent="."]
-script = ExtResource("23_oijuk")
+script = ExtResource("24_or0pi")
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 4
 collision_mask = 0
-script = ExtResource("24_gc700")
+script = ExtResource("25_aga3p")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 position = Vector2(0, -29)
-shape = SubResource("RectangleShape2D_vcedl")
+shape = SubResource("RectangleShape2D_ysfvd")

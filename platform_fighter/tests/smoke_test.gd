@@ -33,6 +33,7 @@ func _run() -> void:
 	p1.hitbox_manager.hit_connected.connect(func(_h, _m, _t): p1_hits += 1)
 
 	await test_spawn()
+	await test_sprites()
 	await test_walk_and_facing()
 	await test_jumps()
 	await test_airdash()
@@ -110,6 +111,18 @@ func test_spawn() -> void:
 		"each player reads their own input actions")
 
 
+func test_sprites() -> void:
+	print("sprites")
+	var s1: SpriteAnimator = p1.get_node("Visual/Sprite")
+	var s2: SpriteAnimator = p2.get_node("Visual/Sprite")
+	check(s1.visible and s1.texture != null and s2.visible and s2.texture != null,
+		"both characters draw the sprite art")
+	check(not p1.get_node("Visual/Body").visible, "placeholder shapes are hidden when art exists")
+	check(s1.material != s2.material and not s1.material.get_shader_parameter("swap")
+		and s2.material.get_shader_parameter("swap"), "P2 alone uses the alternate palette")
+	check(s1.current_pose == "idle", "standing still shows the idle pose")
+
+
 func test_walk_and_facing() -> void:
 	print("walk / facing")
 	await setup_round()
@@ -162,6 +175,7 @@ func test_airdash() -> void:
 	await tap(["dash", "move_right"], 1)
 	await frames(1)
 	check(p1.state_machine.is_in_state("AirDashState"), "dash in the air starts an airdash")
+	check(p1.get_node("Visual/Sprite").current_pose == "dash", "airdash shows the dash pose")
 	var y := p1.global_position.y
 	await frames(3)
 	check(absf(p1.global_position.y - y) < 1.0 and p1.velocity.x > 500.0, "airdash is straight, fast and ignores gravity")

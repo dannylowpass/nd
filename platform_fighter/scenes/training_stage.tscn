@@ -1,29 +1,29 @@
 [gd_scene load_steps=13 format=3]
 
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_7nbxs"]
-[ext_resource type="Script" path="res://training/components/hitbox_visualizer.gd" id="2_2dd6p"]
-[ext_resource type="Script" path="res://training/training_mode.gd" id="3_wtlr4"]
-[ext_resource type="Script" path="res://training/resources/training_settings.gd" id="4_4hspe"]
-[ext_resource type="Script" path="res://training/hud/training_hud.gd" id="5_dou72"]
-[ext_resource type="Script" path="res://scenes/stage_camera.gd" id="6_mtjio"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_ustgh"]
+[ext_resource type="Script" path="res://training/components/hitbox_visualizer.gd" id="2_73u0v"]
+[ext_resource type="Script" path="res://training/training_mode.gd" id="3_tg6j4"]
+[ext_resource type="Script" path="res://training/resources/training_settings.gd" id="4_vdf1g"]
+[ext_resource type="Script" path="res://training/hud/training_hud.gd" id="5_i2jhs"]
+[ext_resource type="Script" path="res://scenes/stage_camera.gd" id="6_bfgyk"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_43qku"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3qve4"]
 size = Vector2(3000, 220)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4rk0"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ow27t"]
 size = Vector2(60, 520)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_k3yxb"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gbc8n"]
 size = Vector2(260, 14)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_mlusp"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3vuec"]
 size = Vector2(260, 14)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_5qy3f"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v2muj"]
 size = Vector2(260, 14)
 
-[sub_resource type="Resource" id="Resource_uhsx4"]
-script = ExtResource("4_4hspe")
+[sub_resource type="Resource" id="Resource_pmy8o"]
+script = ExtResource("4_vdf1g")
 dummy_action = 0
 block_mode = 0
 random_block_chance = 0.5
@@ -51,7 +51,7 @@ position = Vector2(0, 110)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
-shape = SubResource("RectangleShape2D_43qku")
+shape = SubResource("RectangleShape2D_3qve4")
 
 [node name="Look" type="Polygon2D" parent="Floor"]
 color = Color(0.28, 0.3, 0.38, 1)
@@ -62,7 +62,7 @@ position = Vector2(1130, -260)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallPillar"]
-shape = SubResource("RectangleShape2D_g4rk0")
+shape = SubResource("RectangleShape2D_ow27t")
 
 [node name="Look" type="Polygon2D" parent="WallPillar"]
 color = Color(0.28, 0.3, 0.38, 1)
@@ -74,7 +74,7 @@ collision_layer = 8
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLeft"]
-shape = SubResource("RectangleShape2D_k3yxb")
+shape = SubResource("RectangleShape2D_gbc8n")
 one_way_collision = true
 
 [node name="Look" type="Polygon2D" parent="PlatformLeft"]
@@ -87,7 +87,7 @@ collision_layer = 8
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformRight"]
-shape = SubResource("RectangleShape2D_mlusp")
+shape = SubResource("RectangleShape2D_3vuec")
 one_way_collision = true
 
 [node name="Look" type="Polygon2D" parent="PlatformRight"]
@@ -100,39 +100,39 @@ collision_layer = 8
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformTop"]
-shape = SubResource("RectangleShape2D_5qy3f")
+shape = SubResource("RectangleShape2D_v2muj")
 one_way_collision = true
 
 [node name="Look" type="Polygon2D" parent="PlatformTop"]
 color = Color(0.45, 0.5, 0.62, 1)
 polygon = PackedVector2Array(-130, -7, 130, -7, 130, 7, -130, 7)
 
-[node name="Player1" parent="." instance=ExtResource("1_7nbxs")]
+[node name="Player1" parent="." instance=ExtResource("1_ustgh")]
 position = Vector2(-160, 0)
 body_color = Color(0.35, 0.65, 1, 1)
 
-[node name="Player2" parent="." instance=ExtResource("1_7nbxs")]
+[node name="Player2" parent="." instance=ExtResource("1_ustgh")]
 position = Vector2(160, 0)
 player_index = 2
 initial_facing = -1
 body_color = Color(1, 0.45, 0.35, 1)
 
 [node name="HitboxViz" type="Node2D" parent="."]
-script = ExtResource("2_2dd6p")
+script = ExtResource("2_73u0v")
 
 [node name="TrainingMode" type="Node" parent="."]
-script = ExtResource("3_wtlr4")
+script = ExtResource("3_tg6j4")
 player_one_path = NodePath("../Player1")
 player_two_path = NodePath("../Player2")
 hitbox_visualizer_path = NodePath("../HitboxViz")
-settings = SubResource("Resource_uhsx4")
+settings = SubResource("Resource_pmy8o")
 
 [node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("5_dou72")
+script = ExtResource("5_i2jhs")
 training_mode_path = NodePath("../TrainingMode")
 
 [node name="Camera2D" type="Camera2D" parent="."]
-script = ExtResource("6_mtjio")
+script = ExtResource("6_bfgyk")
 target_paths = Array[NodePath]([NodePath("../Player1"), NodePath("../Player2")])
 margin = Vector2(320, 220)
 min_zoom = 0.35

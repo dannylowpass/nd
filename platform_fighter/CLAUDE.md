@@ -48,6 +48,12 @@ Don't claim something works until Godot has parsed it and the smoke test passes.
 - The attacker's `ComboManager` gives damage scaling and hitstun decay.
 - A combo ends when the defender leaves Hitstun or Knockdown, through `Player._on_state_changed`.
 
+**Art.** Visual only; nothing in gameplay reads it.
+- `Visual/Sprite` (`player/visual/sprite_animator.gd`) maps the current state to a pose PNG in `art/sprites/<character>/`. Missing poses fall back to idle; with no art at all, the placeholder polygons show instead.
+- Attacks, hitstun, knockdown and block reuse stand-in poses until that art exists. When it arrives, add the pose names to the loader and the state match.
+- New raw art goes in `art/raw/<character>/` (a `.gdignore` keeps Godot from importing it). Run `tools/process_sprites.py`; if a pose is drawn at a different size, measure it against idle and add a `SCALE_FIX` entry. After importing, set `mipmaps/generate=true` in the new `.import` files.
+- Player 2's alternate colours come from `palette_swap.gdshader`, tuned to this character's measured gi colours.
+
 **Collision layers:** 1 world, 2 players, 3 hurtboxes, 4 one-way platforms (group `platform`).
 
 **Move notation.** `move_list` keys are numpad notation: `5L 2L j.L 5M 2M j.M 5H 2H j.H 5S`. `S` = special, `G` = signature, `U` = super.

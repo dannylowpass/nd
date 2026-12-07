@@ -3,9 +3,9 @@ extends Node2D
 
 ## Draws hurtboxes (green, faded while invincible) and live hitboxes (red).
 
-const HITBOX_FILL := Color(1.0, 0.2, 0.2, 0.35)
+const HITBOX_FILL := Color(1.0, 0.2, 0.2, 0.25)
 const HITBOX_EDGE := Color(1.0, 0.2, 0.2, 0.9)
-const HURTBOX_FILL := Color(0.2, 1.0, 0.3, 0.22)
+const HURTBOX_FILL := Color(0.2, 1.0, 0.3, 0.05)
 const HURTBOX_EDGE := Color(0.2, 1.0, 0.3, 0.8)
 
 var players: Array[Player] = []
