@@ -1,124 +1,84 @@
 class_name DummyController
 extends Node
 
-# Drives the dummy (P2) character. Suppresses real input and injects
-# behavior based on TrainingSettings. Works by writing to a virtual input
-# dictionary that the dummy's components read instead of the InputBuffer.
+## Drives P2 by swapping its InputBuffer source to match the selected dummy
+## action, and handles the block settings via Hurtbox.force_block. It never
+## forces states, so hitstun, juggles and knockdowns play out normally.
 
-# ─── Node refs (set by TrainingMode) ─────────────────────────────────────────
-var dummy: CharacterBody2D
+var dummy: Player
+var player_one: Player
 var settings: TrainingSettings
-var state_machine: StateMachine
-var hurtbox: Hurtbox
-var action_recorder: ActionRecorder   # set when in PLAYBACK mode
+var action_recorder: ActionRecorder
 
-# ─── State ────────────────────────────────────────────────────────────────────
-var _has_been_hit_this_string: bool = false
-var _block_decision: bool = false   # cached per-string for RANDOM mode
+## While recording, P1's device drives the dummy and P1 stands still.
+var recording: bool = false
+
+var _applied_key: String = ""
+var _hit_this_string: bool = false
+var _random_block: bool = false
 var _random := RandomNumberGenerator.new()
 
 
-func _ready() -> void:
-	_random.randomize()
-
-
-func setup(p_dummy: CharacterBody2D, p_settings: TrainingSettings) -> void:
+func setup(p_dummy: Player, p_one: Player, p_settings: TrainingSettings) -> void:
 	dummy = p_dummy
+	player_one = p_one
 	settings = p_settings
-	state_machine = dummy.get_node("StateMachine")
-	hurtbox = dummy.get_node("Hurtbox")
-	# Listen for hits so AUTO_AFTER_FIRST_HIT works
-	if hurtbox and not hurtbox.hit_received.is_connected(_on_dummy_hit):
-		hurtbox.hit_received.connect(_on_dummy_hit)
+	_random.randomize()
+	dummy.hurtbox.hit_received.connect(func(_hd, _a): _hit_this_string = true)
 
 
 func _physics_process(_delta: float) -> void:
-	if dummy == null or settings == null:
+	if dummy == null:
 		return
-	_apply_block_state()
-	_apply_action()
+	_apply_source()
+	dummy.hurtbox.force_block = _should_block()
 
 
-# ─── Blocking ─────────────────────────────────────────────────────────────────
-
-func _apply_block_state() -> void:
-	if hurtbox == null:
+## Input sources are only swapped when the mode changes, so anything else that
+## drives a character (tests, netcode) isn't overwritten every frame.
+func _apply_source() -> void:
+	var key := "%s|%s" % [recording, settings.dummy_action]
+	if settings.dummy_action == TrainingSettings.DummyAction.PLAYBACK and not recording:
+		action_recorder.tick_playback()
+	if key == _applied_key:
 		return
-	hurtbox.is_blocking = _should_block()
+	var was_recording := _applied_key.begins_with("true")
+	_applied_key = key
+	if recording:
+		var p1_buf := player_one.input_buffer
+		dummy.input_buffer.source = func(a: String) -> bool: return p1_buf.read_live(a)
+		player_one.input_buffer.source = func(_a: String) -> bool: return false
+		return
+	if was_recording:
+		player_one.input_buffer.source = Callable()
+	match settings.dummy_action:
+		TrainingSettings.DummyAction.STAND:
+			dummy.input_buffer.source = func(_a: String) -> bool: return false
+		TrainingSettings.DummyAction.CROUCH:
+			dummy.input_buffer.source = func(a: String) -> bool: return a == "move_down"
+		TrainingSettings.DummyAction.JUMP:
+			var interval: int = maxi(settings.dummy_jump_interval_frames, 2)
+			dummy.input_buffer.source = func(a: String) -> bool:
+				return a == "jump" and Engine.get_physics_frames() % interval < 2
+		TrainingSettings.DummyAction.CONTROLLED:
+			dummy.input_buffer.source = Callable()
+		TrainingSettings.DummyAction.PLAYBACK:
+			var rec := action_recorder
+			dummy.input_buffer.source = func(a: String) -> bool: return rec.virtual_input.get(a, false)
 
 
 func _should_block() -> bool:
 	match settings.block_mode:
 		TrainingSettings.BlockMode.ALL:
 			return true
-		TrainingSettings.BlockMode.NONE:
-			return false
-		TrainingSettings.BlockMode.AUTO_AFTER_FIRST_HIT:
-			return _has_been_hit_this_string
+		TrainingSettings.BlockMode.AFTER_FIRST_HIT:
+			return _hit_this_string
 		TrainingSettings.BlockMode.RANDOM:
-			return _block_decision
-		_:
-			return false
+			return _random_block
+	return false
 
 
-func _on_dummy_hit(_hit_data: HitData, _attacker: Node) -> void:
-	_has_been_hit_this_string = true
-
-
-## Call when the combo/string ends (wired from ComboManager.combo_ended)
+## Called when P1's combo ends.
 func reset_block_string() -> void:
-	_has_been_hit_this_string = false
-	_block_decision = _random.randf() < settings.random_block_chance
-
-
-# ─── Actions ──────────────────────────────────────────────────────────────────
-
-func _apply_action() -> void:
-	match settings.dummy_action:
-		TrainingSettings.DummyAction.STAND:
-			_do_stand()
-		TrainingSettings.DummyAction.CROUCH:
-			_do_crouch()
-		TrainingSettings.DummyAction.JUMP:
-			_do_jump_loop()
-		TrainingSettings.DummyAction.CPU:
-			_do_cpu()
-		TrainingSettings.DummyAction.PLAYBACK:
-			_do_playback()
-
-
-func _do_stand() -> void:
-	# Only override when not in hitstun/blockstun — let reactions play out
-	if state_machine.is_stunned():
-		return
-	if not state_machine.is_in_state("IdleState"):
-		state_machine.transition_to("IdleState")
-
-
-func _do_crouch() -> void:
-	settings.dummy_crouches = true
-	if state_machine.is_stunned():
-		return
-	# Crouch is represented as holding down — handled by movement reading this flag
-	dummy.set_meta("holding_crouch", true)
-
-
-func _do_jump_loop() -> void:
-	if state_machine.is_stunned():
-		return
-	if dummy.is_on_floor() and state_machine.is_in_state("IdleState"):
-		var movement: MovementController = dummy.get_node("MovementController")
-		movement.request_jump()
-		state_machine.transition_to("JumpState")
-
-
-func _do_cpu() -> void:
-	# Hook point for AI. Minimal placeholder: block when attacked, else idle.
-	if state_machine.is_stunned():
-		return
-	hurtbox.is_blocking = _has_been_hit_this_string
-
-
-func _do_playback() -> void:
-	if action_recorder:
-		action_recorder.tick_playback()
+	_hit_this_string = false
+	_random_block = _random.randf() < settings.random_block_chance

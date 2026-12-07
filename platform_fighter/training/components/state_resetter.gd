@@ -1,109 +1,71 @@
 class_name StateResetter
 extends Node
 
-# Snapshots both players' positions, velocities, health, and meter, and
-# restores them on demand. Enables instant combo retries.
+## Snapshots both characters (position, facing, bars) and restores them.
+## Also resets after a dropped combo (optional) and when anyone falls off.
 
-# ─── Signals ──────────────────────────────────────────────────────────────────
 signal snapshot_taken
 signal state_reset
 
-# ─── Node refs (set by TrainingMode) ─────────────────────────────────────────
-var player_one: CharacterBody2D
-var player_two: CharacterBody2D
+var player_one: Player
+var player_two: Player
 var settings: TrainingSettings
 
-# ─── Stored snapshot ──────────────────────────────────────────────────────────
 var _snapshot: Dictionary = {}
-var _has_snapshot: bool = false
-
-# Auto-reset timing
-var _auto_reset_timer: float = 0.0
-var _auto_reset_pending: bool = false
+var _auto_reset_in: int = -1
 
 
-func setup(p1: CharacterBody2D, p2: CharacterBody2D, p_settings: TrainingSettings) -> void:
+func setup(p1: Player, p2: Player, p_settings: TrainingSettings) -> void:
 	player_one = p1
 	player_two = p2
 	settings = p_settings
-	# Take an initial snapshot at the starting positions
 	take_snapshot()
 
 
-# ─── Snapshot ─────────────────────────────────────────────────────────────────
-
 func take_snapshot() -> void:
-	_snapshot = {
-		"p1": _capture(player_one),
-		"p2": _capture(player_two),
-	}
-	_has_snapshot = true
+	_snapshot = { "p1": _capture(player_one), "p2": _capture(player_two) }
 	snapshot_taken.emit()
 
 
-func _capture(p: CharacterBody2D) -> Dictionary:
-	var gauge: GaugeManager = p.get_node("GaugeManager")
-	var movement: MovementController = p.get_node("MovementController")
+func _capture(p: Player) -> Dictionary:
+	var g := p.gauge_manager
 	return {
 		"position": p.global_position,
-		"velocity": p.velocity,
-		"facing": movement.facing,
-		"health": gauge.current_health,
-		"recoverable": gauge.recoverable_health,
-		"meter": gauge.current_meter,
+		"facing": p.movement_controller.facing,
+		"health": g.current_health,
+		"meter": g.current_meter,
+		"energy": g.current_energy,
+		"dash": g.dash_charges,
 	}
 
 
-# ─── Reset ────────────────────────────────────────────────────────────────────
-
 func reset_state() -> void:
-	if not _has_snapshot:
-		push_warning("StateResetter: no snapshot to restore.")
-		return
+	_auto_reset_in = -1
 	_restore(player_one, _snapshot["p1"])
 	_restore(player_two, _snapshot["p2"])
 	state_reset.emit()
 
 
-func _restore(p: CharacterBody2D, data: Dictionary) -> void:
-	p.global_position = data["position"]
-	p.velocity = data["velocity"]
-
-	var movement: MovementController = p.get_node("MovementController")
-	movement.facing = data["facing"]
-	movement.hit_stop_frames = 0
-	movement.is_wave_dashing = false
-	movement.is_wave_landing = false
-
-	var gauge: GaugeManager = p.get_node("GaugeManager")
-	gauge.set_health(data["health"])
-	gauge.recoverable_health = data["recoverable"]
-	gauge.set_meter(data["meter"])
-
-	var sm: StateMachine = p.get_node("StateMachine")
-	sm.transition_to("IdleState")
-
-	# Clear any active hitboxes
-	var hbm: HitboxManager = p.get_node("HitboxManager")
-	hbm.deactivate_all()
+func _restore(p: Player, data: Dictionary) -> void:
+	p.reset_to(data["position"], data["facing"])
+	var g := p.gauge_manager
+	g.set_health(data["health"])
+	g.set_meter(data["meter"])
+	g.set_energy(data["energy"])
+	g.set_dash_charges(data["dash"])
 
 
-# ─── Auto-reset on combo drop ────────────────────────────────────────────────
-
-## Wire this to ComboManager.combo_ended
 func on_combo_ended(_count: int, _damage: float) -> void:
 	if settings.auto_reset_on_combo_drop:
-		_auto_reset_pending = true
-		_auto_reset_timer = settings.auto_reset_delay
+		_auto_reset_in = settings.auto_reset_delay_frames
 
 
-func _process(delta: float) -> void:
-	if _auto_reset_pending:
-		_auto_reset_timer -= delta
-		if _auto_reset_timer <= 0.0:
-			_auto_reset_pending = false
+func _physics_process(_delta: float) -> void:
+	if player_one.global_position.y > settings.fall_reset_y \
+			or player_two.global_position.y > settings.fall_reset_y:
+		reset_state()
+		return
+	if _auto_reset_in > 0:
+		_auto_reset_in -= 1
+		if _auto_reset_in == 0:
 			reset_state()
-
-
-func has_snapshot() -> bool:
-	return _has_snapshot
