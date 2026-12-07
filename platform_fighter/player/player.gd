@@ -1,96 +1,113 @@
 class_name Player
 extends CharacterBody2D
 
-# Root player controller. Initializes all components at startup and wires
-# cross-component references. Also routes _physics_process to the components.
+## Root of a character. Wires the components together and owns the per-frame
+## tick order, so every system runs exactly once per physics frame:
+##
+##   1. input         sample this frame's buttons (buffered even in hit stop)
+##   2. gauges        dash recharge
+##   3. hit stop      if frozen, stop here
+##   4. state         the current state reads input and sets velocity
+##   5. movement      gravity + move_and_slide(), once
+##   6. hitboxes      query for hurtboxes with the live hitbox, if any
 
-# ─── Character data (assign in the inspector) ─────────────────────────────────
+signal knocked_out
+
 @export var character_stats: CharacterStats
+@export_range(1, 2) var player_index: int = 1
+@export var initial_facing: int = 1
+@export var body_color: Color = Color(0.3, 0.6, 1.0)
 
-# ─── Component refs (cached for faster access) ────────────────────────────────
-var state_machine: StateMachine
-var input_buffer: InputBuffer
-var movement_controller: MovementController
-var combo_manager: ComboManager
-var cancel_system: CancelSystem
-var hitbox_manager: HitboxManager
-var hurtbox: Hurtbox
-var gauge_manager: GaugeManager
+@onready var state_machine: StateMachine = $StateMachine
+@onready var input_buffer: InputBuffer = $InputBuffer
+@onready var movement_controller: MovementController = $MovementController
+@onready var combo_manager: ComboManager = $ComboManager
+@onready var cancel_system: CancelSystem = $CancelSystem
+@onready var hitbox_manager: HitboxManager = $HitboxManager
+@onready var hurtbox: Hurtbox = $Hurtbox
+@onready var gauge_manager: GaugeManager = $GaugeManager
+@onready var visual: Node2D = get_node_or_null("Visual")
+
+## Frames left of hit stop. Set on both characters when a hit or block connects.
+var hitstop_frames: int = 0
+## The move being performed (read by the training overlay).
+var current_move: MoveData = null
 
 
 func _ready() -> void:
 	if character_stats == null:
-		push_error("Player: no CharacterStats resource assigned! Create one and assign it in the inspector.")
+		push_error("Player: no CharacterStats assigned.")
+		set_physics_process(false)
 		return
 
-	_cache_components()
-	_initialize_components()
-	_wire_signals()
-
-
-func _cache_components() -> void:
-	state_machine = get_node("StateMachine")
-	input_buffer = get_node("InputBuffer")
-	movement_controller = get_node("MovementController")
-	combo_manager = get_node("ComboManager")
-	cancel_system = get_node("CancelSystem")
-	hitbox_manager = get_node("HitboxManager")
-	hurtbox = get_node("Hurtbox")
-	gauge_manager = get_node("GaugeManager")
-
-
-func _initialize_components() -> void:
-	# StateMachine
-	state_machine.player = self
-
-	# MovementController
+	input_buffer.action_prefix = "p%d_" % player_index
 	movement_controller.player = self
 	movement_controller.stats = character_stats
-	movement_controller.input_buffer = input_buffer
-
-	# ComboManager
-	combo_manager.player = self
+	movement_controller.facing = initial_facing
+	movement_controller.air_jumps_left = character_stats.air_jumps
 	combo_manager.stats = character_stats
-	combo_manager.cancel_system = cancel_system
-
-	# CancelSystem
-	cancel_system.player = self
-
-	# HitboxManager
 	hitbox_manager.player = self
-	hitbox_manager.combo_manager = combo_manager
-
-	# Hurtbox
 	hurtbox.player = self
-	hurtbox.state_machine = state_machine
-	hurtbox.movement_controller = movement_controller
-	hurtbox.gauge_manager = gauge_manager
-	hurtbox.stats = character_stats
-
-	# GaugeManager
 	gauge_manager.stats = character_stats
 	gauge_manager.initialize()
 
-	# Initialize the state machine and start in IdleState
-	state_machine.initialize("IdleState")
+	state_machine.state_changed.connect(_on_state_changed)
+	hurtbox.dodge_succeeded.connect(_on_dodge_succeeded)
+	state_machine.setup(self, "IdleState")
 
-
-func _wire_signals() -> void:
-	# When combo ends, reset auto-combo indices
-	combo_manager.combo_ended.connect(func(_c, _d):
-		for move_type in [MoveData.MoveType.LIGHT, MoveData.MoveType.MEDIUM]:
-			combo_manager.reset_auto_combo(move_type)
-	)
+	if visual:
+		visual.modulate = body_color
 
 
 func _physics_process(delta: float) -> void:
-	# Route physics tick to movement controller (applies gravity, moves player)
+	input_buffer.tick(hitstop_frames > 0)
+	gauge_manager.tick()
+	if hitstop_frames > 0:
+		hitstop_frames -= 1
+		return
+	hurtbox.tick()
+	state_machine.physics_update(delta)
 	movement_controller.physics_tick(delta)
+	hitbox_manager.tick()
+	if visual:
+		visual.scale.x = movement_controller.facing
 
-	# Let the current state update physics
-	state_machine._physics_process(delta)
+
+## Puts the character back to a neutral standing state (used by resets).
+func reset_to(pos: Vector2, facing: int) -> void:
+	global_position = pos
+	velocity = Vector2.ZERO
+	hitstop_frames = 0
+	movement_controller.facing = facing
+	movement_controller.is_fast_falling = false
+	movement_controller.gravity_enabled = true
+	movement_controller.air_jumps_left = character_stats.air_jumps
+	hitbox_manager.deactivate()
+	hurtbox.clear()
+	input_buffer.clear()
+	combo_manager.end_combo()
+	state_machine.transition_to("IdleState")
 
 
-func _process(delta: float) -> void:
-	# Let the current state update
-	state_machine._process(delta)
+# ─── Combo bookkeeping ────────────────────────────────────────────────────────
+
+const _COMBO_STATES: Array[String] = ["HitstunState", "KnockdownState"]
+
+## A combo ends when the defender gets out of hitstun or knockdown.
+func _on_state_changed(from_state: String, to_state: String) -> void:
+	if from_state in _COMBO_STATES and not (to_state in _COMBO_STATES):
+		if hurtbox.last_attacker:
+			hurtbox.last_attacker.combo_manager.end_combo()
+
+
+# ─── Dodge reward ─────────────────────────────────────────────────────────────
+
+## Default dodge reward: the attacker is knocked down, so the dodger gets
+## okizeme. The energy route (a full combo into supers) is not designed yet.
+func _on_dodge_succeeded(attacker: Node) -> void:
+	var other := attacker as Player
+	if other == null:
+		return
+	other.state_machine.transition_to("KnockdownState", { "from_dodge": true })
+	other.hitstop_frames = 10
+	hitstop_frames = 10

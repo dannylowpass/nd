@@ -1,84 +1,81 @@
 class_name AttackState
 extends State
 
-# Attack state: executing a move. Plays the animation, enables hitboxes at the
-# right frame, and handles cancels when the move reaches its cancel window.
+## Performing a move. Owns the move's frame counter: turns the hitbox on and
+## off by frame, handles golden-sequence and jump cancels, and landing lag for
+## aerials.
 
-var _current_move: MoveData
-var _frame: int = 0
-var _animation_player: AnimationPlayer
+var move: MoveData
+var frame: int = 0
+var _started_grounded: bool = true
 
 
 func enter(msg: Dictionary = {}) -> void:
-	_current_move = msg.get("move")
-	if _current_move == null:
-		push_error("AttackState: no move data provided!")
-		state_machine.transition_to("IdleState")
-		return
+	move = msg.get("move")
+	frame = 0
+	_started_grounded = player.is_on_floor()
+	player.current_move = move
+	player.cancel_system.begin_move(move)
 
-	_frame = 0
-	_animation_player = get_animation_player()
+	var anim := player.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if anim and move.animation_name != "" and anim.has_animation(move.animation_name):
+		anim.play(move.animation_name)
 
-	if _animation_player and _current_move.animation_name != "":
-		_animation_player.play(_current_move.animation_name)
-
-	if _current_move.locks_movement:
-		player.velocity = Vector2.ZERO
-
-
-func physics_update(_delta: float) -> void:
-	var input_buf := get_input_buffer()
-	var cancel := get_cancel_system()
-	var movement := get_movement()
-
-	_frame += 1
-
-	# Apply gravity during the move (allows aerial moves to fall)
-	if not player.is_on_floor():
-		movement.physics_tick(_delta)
-
-	if _frame > _current_move.total_frames():
-		state_machine.transition_to("IdleState")
-		return
-
-	if _frame >= _current_move.cancel_window_start:
-		# Special cancel
-		if input_buf.was_pressed_within("special", 5):
-			_try_cancel("special")
-			return
-
-		# Chain cancel (light into light)
-		if input_buf.was_pressed_within("light", 5):
-			if cancel.can_chain_cancel(_current_move):
-				var stats: CharacterStats = player.character_stats
-				var next_move: MoveData = stats.move_list.get("light")
-				if next_move:
-					cancel.consume_cancel(next_move)
-					state_machine.transition_to("AttackState", { "move": next_move })
-					input_buf.consume("light")
-					return
+	if _started_grounded:
+		if move.locks_movement:
+			player.velocity.x = 0.0
+		if move.forward_momentum != 0.0:
+			player.velocity.x = movement().facing * move.forward_momentum
+	if move.grants_invincibility_frames > 0:
+		player.hurtbox.set_invincible(move.grants_invincibility_frames)
 
 
 func exit() -> void:
-	_current_move = null
-	get_hitbox_manager().deactivate_all()
-	player.remove_meta("current_move")
+	player.hitbox_manager.deactivate()
+	player.cancel_system.end_move()
+	player.current_move = null
 
 
-func _try_cancel(button: String) -> void:
-	var stats: CharacterStats = player.character_stats
-	var move: MoveData = stats.move_list.get(button)
-	if move == null:
+func physics_update(delta: float) -> void:
+	frame += 1
+
+	if frame == move.first_active_frame():
+		player.hitbox_manager.activate(move)
+	elif frame == move.last_active_frame() + 1:
+		player.hitbox_manager.deactivate()
+
+	var grounded := player.is_on_floor()
+	if not _started_grounded and grounded:
+		state_machine.transition_to("LandingState", { "frames": move.landing_lag })
 		return
 
-	var cancel := get_cancel_system()
-	if not cancel.can_cancel_into(move):
+	if _try_cancel(grounded):
 		return
 
-	if move.meter_cost > 0:
-		if not get_gauge_manager().spend_meter(move.meter_cost):
-			return
+	if grounded:
+		movement().apply_traction(stats().traction, delta)
+	else:
+		if input().just_pressed("move_down"):
+			movement().try_fast_fall()
+		movement().apply_air_drift(input().get_direction().x, delta)
 
-	cancel.consume_cancel(move)
-	state_machine.transition_to("AttackState", { "move": move })
-	get_input_buffer().consume(button)
+	if frame >= move.total_frames():
+		state_machine.transition_to("IdleState" if grounded else "AirState")
+
+
+func _try_cancel(grounded: bool) -> bool:
+	var cs := player.cancel_system
+	if not cs.has_connected():
+		return false
+	if grounded and cs.can_jump_cancel(frame) and input().was_pressed_within("jump"):
+		input().consume("jump")
+		state_machine.transition_to("JumpSquatState")
+		return true
+	for b in ATTACK_BUTTONS:
+		if not input().was_pressed_within(b):
+			continue
+		var target := resolve_move(b, grounded)
+		if target and cs.can_cancel_into(target, frame):
+			cs.record_cancel(target)
+			return start_attack(b, target)
+	return false

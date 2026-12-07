@@ -1,35 +1,29 @@
 class_name WaveLandState
 extends State
 
-# Wave land state: the slide after a wave dash lands. Player can attack once
-# they reach the actionable frame.
+## The slide after an airdash meets the floor. Low traction, actionable after
+## a few frames. Sliding off a ledge keeps the momentum into the air.
+
+var _frame: int = 0
 
 
-func physics_update(_delta: float) -> void:
-	var input_buf := get_input_buffer()
-	var movement := get_movement()
+func enter(msg: Dictionary = {}) -> void:
+	_frame = 0
+	player.velocity.y = 0.0
+	if msg.has("speed_x"):
+		player.velocity.x = msg["speed_x"]
 
-	movement.physics_tick(get_physics_process_delta_time())
 
-	if movement.is_wave_land_actionable():
-		if input_buf.was_pressed_within("light", 5):
-			_try_attack("light")
+func physics_update(delta: float) -> void:
+	_frame += 1
+	if not player.is_on_floor():
+		state_machine.transition_to("AirState")
+		return
+
+	if _frame >= stats().wave_land_actionable_frame:
+		if try_ground_actions():
 			return
 
-	# Slide ends when velocity is near zero
-	if absf(player.velocity.x) < 10.0:
+	movement().apply_traction(stats().wavedash_traction, delta)
+	if absf(player.velocity.x) < 20.0 and _frame >= stats().wave_land_actionable_frame:
 		state_machine.transition_to("IdleState")
-		return
-
-
-func _try_attack(button: String) -> void:
-	var stats: CharacterStats = player.character_stats
-	var move: MoveData = stats.move_list.get(button)
-	if move == null or not move.usable_on_ground:
-		return
-
-	get_cancel_system().begin_move(move)
-	player.set_meta("current_move", move)
-
-	state_machine.transition_to("AttackState", { "move": move })
-	get_input_buffer().consume(button)

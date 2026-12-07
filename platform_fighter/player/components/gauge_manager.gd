@@ -1,66 +1,58 @@
 class_name GaugeManager
 extends Node
 
-# ─── Signals ──────────────────────────────────────────────────────────────────
+## The four bars: health, super meter, energy and dash charges. Everything is
+## counted per physics frame (Player calls tick()).
+
 signal health_changed(current: float, maximum: float)
-signal recoverable_changed(current: float)
 signal meter_changed(current: float, maximum: float)
+signal energy_changed(current: float, maximum: float)
+signal dash_changed(charges: float, maximum: int)
 signal died
 
-# ─── Node refs (set by Player._ready) ────────────────────────────────────────
 var stats: CharacterStats
 
-# ─── State ────────────────────────────────────────────────────────────────────
-var current_health: float = 1000.0
-var recoverable_health: float = 0.0   # "red" portion that refills if not hit again
+var current_health: float = 0.0
 var current_meter: float = 0.0
+var current_energy: float = 0.0
+var dash_charges: float = 0.0
 
 # Training-mode overrides
 var infinite_meter: bool = false
 var infinite_health: bool = false
-var _time_since_hit: float = 0.0
-const RECOVER_DELAY: float = 1.0      # seconds before red health starts refilling
+var infinite_dash: bool = false
 
 
 func initialize() -> void:
 	current_health = stats.max_health
 	current_meter = 0.0
-	recoverable_health = 0.0
+	current_energy = 0.0
+	dash_charges = float(stats.dash_charges_max)
+	_emit_all()
+
+
+func tick() -> void:
+	if dash_charges < stats.dash_charges_max:
+		dash_charges = minf(dash_charges + 1.0 / stats.dash_recharge_frames, stats.dash_charges_max)
+		dash_changed.emit(dash_charges, stats.dash_charges_max)
+
+
+func _emit_all() -> void:
 	health_changed.emit(current_health, stats.max_health)
 	meter_changed.emit(current_meter, stats.max_meter)
-
-
-func _process(delta: float) -> void:
-	if stats == null:
-		return
-	_time_since_hit += delta
-	if recoverable_health > 0.0 and _time_since_hit >= RECOVER_DELAY:
-		var amount: float = stats.recoverable_health_rate * delta
-		var restore: float = minf(amount, recoverable_health)
-		recoverable_health -= restore
-		current_health = minf(current_health + restore, stats.max_health)
-		health_changed.emit(current_health, stats.max_health)
-		recoverable_changed.emit(recoverable_health)
+	energy_changed.emit(current_energy, stats.max_energy)
+	dash_changed.emit(dash_charges, stats.dash_charges_max)
 
 
 # ─── Health ───────────────────────────────────────────────────────────────────
 
 func take_damage(amount: float) -> void:
-	_time_since_hit = 0.0
 	if infinite_health:
 		return
 	current_health = maxf(current_health - amount, 0.0)
-	# A portion becomes recoverable rather than instantly lost
-	recoverable_health = minf(recoverable_health + amount * 0.3, stats.max_health - current_health)
 	health_changed.emit(current_health, stats.max_health)
-	recoverable_changed.emit(recoverable_health)
 	if current_health <= 0.0:
 		died.emit()
-
-
-func heal(amount: float) -> void:
-	current_health = minf(current_health + amount, stats.max_health)
-	health_changed.emit(current_health, stats.max_health)
 
 
 func set_health(value: float) -> void:
@@ -69,17 +61,13 @@ func set_health(value: float) -> void:
 
 
 func refill_health() -> void:
-	current_health = stats.max_health
-	recoverable_health = 0.0
-	health_changed.emit(current_health, stats.max_health)
-	recoverable_changed.emit(recoverable_health)
+	set_health(stats.max_health)
 
 
-# ─── Meter ────────────────────────────────────────────────────────────────────
+# ─── Super meter ──────────────────────────────────────────────────────────────
 
 func gain_meter(amount: float) -> void:
-	current_meter = minf(current_meter + amount, stats.max_meter)
-	meter_changed.emit(current_meter, stats.max_meter)
+	set_meter(current_meter + amount)
 
 
 func spend_meter(amount: float) -> bool:
@@ -87,8 +75,7 @@ func spend_meter(amount: float) -> bool:
 		return true
 	if current_meter < amount:
 		return false
-	current_meter -= amount
-	meter_changed.emit(current_meter, stats.max_meter)
+	set_meter(current_meter - amount)
 	return true
 
 
@@ -99,3 +86,32 @@ func set_meter(value: float) -> void:
 
 func refill_meter() -> void:
 	set_meter(stats.max_meter)
+	set_energy(stats.max_energy)
+
+
+# ─── Energy (spending is not designed yet, see DESIGN.md) ─────────────────────
+
+func set_energy(value: float) -> void:
+	current_energy = clampf(value, 0.0, stats.max_energy)
+	energy_changed.emit(current_energy, stats.max_energy)
+
+
+# ─── Dash charges ─────────────────────────────────────────────────────────────
+
+func can_dash() -> bool:
+	return infinite_dash or dash_charges >= 1.0
+
+
+func spend_dash() -> bool:
+	if infinite_dash:
+		return true
+	if dash_charges < 1.0:
+		return false
+	dash_charges -= 1.0
+	dash_changed.emit(dash_charges, stats.dash_charges_max)
+	return true
+
+
+func set_dash_charges(value: float) -> void:
+	dash_charges = clampf(value, 0.0, stats.dash_charges_max)
+	dash_changed.emit(dash_charges, stats.dash_charges_max)
