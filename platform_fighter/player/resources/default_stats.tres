@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="CharacterStats" load_steps=12 format=3]
+
+[ext_resource type="Resource" path="res://player/moves/5L.tres" id="1_7c8g5"]
+[ext_resource type="Resource" path="res://player/moves/2L.tres" id="2_haa4o"]
+[ext_resource type="Resource" path="res://player/moves/5M.tres" id="3_d4a4v"]
+[ext_resource type="Resource" path="res://player/moves/2M.tres" id="4_jo32b"]
+[ext_resource type="Resource" path="res://player/moves/5H.tres" id="5_dahxb"]
+[ext_resource type="Resource" path="res://player/moves/2H.tres" id="6_e0u2i"]
+[ext_resource type="Resource" path="res://player/moves/5S.tres" id="7_knp4e"]
+[ext_resource type="Resource" path="res://player/moves/jL.tres" id="8_jci65"]
+[ext_resource type="Resource" path="res://player/moves/jM.tres" id="9_aohpn"]
+[ext_resource type="Resource" path="res://player/moves/jH.tres" id="10_erhx4"]
+[ext_resource type="Script" path="res://player/resources/character_stats.gd" id="11_eit0y"]
+
+[resource]
+script = ExtResource("11_eit0y")
+walk_speed = 240.0
+traction = 2400.0
+dash_speed = 560.0
+dash_frames = 10
+airdash_speed = 640.0
+airdash_frames = 12
+airdash_end_speed_factor = 0.55
+dash_attack_frame = 3
+dash_charges_max = 3
+dash_recharge_frames = 50
+wavedash_traction = 1100.0
+wave_land_actionable_frame = 6
+wall_wavedash_speed_factor = 1.1
+air_speed = 260.0
+air_acceleration = 1600.0
+gravity = 2600.0
+fast_fall_gravity = 4200.0
+max_fall_speed = 1100.0
+fast_fall_speed = 1500.0
+jump_squat_frames = 4
+jump_force = 900.0
+short_hop_force = 560.0
+double_jump_force = 820.0
+air_jumps = 1
+dodge_frames = 26
+dodge_invuln_start = 2
+dodge_invuln_end = 14
+weight = 1.0
+knockdown_frames = 34
+blockstun_pushback = 260.0
+max_health = 10000.0
+max_meter = 300.0
+max_energy = 100.0
+damage_scaling_factor = 0.9
+minimum_scaling = 0.2
+hitstun_decay_per_hit = 0.06
+minimum_hitstun_scale = 0.3
+move_list = {
+"2H": ExtResource("6_e0u2i"),
+"2L": ExtResource("2_haa4o"),
+"2M": ExtResource("4_jo32b"),
+"5H": ExtResource("5_dahxb"),
+"5L": ExtResource("1_7c8g5"),
+"5M": ExtResource("3_d4a4v"),
+"5S": ExtResource("7_knp4e"),
+"j.H": ExtResource("10_erhx4"),
+"j.L": ExtResource("8_jci65"),
+"j.M": ExtResource("9_aohpn")
+}

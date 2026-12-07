@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://player/resources/hit_data.gd" id="1_kssof"]
+[ext_resource type="Script" path="res://player/resources/move_data.gd" id="2_llw7o"]
+
+[sub_resource type="Resource" id="Resource_oe65w"]
+script = ExtResource("1_kssof")
+damage = 400.0
+chip_damage = 0.0
+hitstun_frames = 17
+blockstun_frames = 11
+knockback_vector = Vector2(1, 0)
+knockback_base = 120.0
+knockback_scaling = 1.0
+hit_type = 0
+guard_type = 0
+on_hit_meter_gain = 6.0
+on_block_meter_gain = 3.0
+hit_stop_frames = 6
+
+[resource]
+script = ExtResource("2_llw7o")
+move_name = "5L"
+animation_name = ""
+move_type = 0
+startup_frames = 4
+active_frames = 3
+recovery_frames = 9
+landing_lag = 6
+cancel_window_start = 5
+cancels_into_on_hit = Array[int]([1, 2, 3])
+cancels_into_on_block = Array[int]([1, 2, 3])
+jump_cancel_on_hit = false
+hitbox_offset = Vector2(34, -36)
+hitbox_size = Vector2(40, 20)
+hit_data = SubResource("Resource_oe65w")
+grants_invincibility_frames = 0
+locks_movement = true
+forward_momentum = 0.0
+meter_cost = 0.0
+usable_on_ground = true
+usable_in_air = false

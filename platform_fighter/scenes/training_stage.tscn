@@ -1,0 +1,140 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_7nbxs"]
+[ext_resource type="Script" path="res://training/components/hitbox_visualizer.gd" id="2_2dd6p"]
+[ext_resource type="Script" path="res://training/training_mode.gd" id="3_wtlr4"]
+[ext_resource type="Script" path="res://training/resources/training_settings.gd" id="4_4hspe"]
+[ext_resource type="Script" path="res://training/hud/training_hud.gd" id="5_dou72"]
+[ext_resource type="Script" path="res://scenes/stage_camera.gd" id="6_mtjio"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_43qku"]
+size = Vector2(3000, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4rk0"]
+size = Vector2(60, 520)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_k3yxb"]
+size = Vector2(260, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mlusp"]
+size = Vector2(260, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_5qy3f"]
+size = Vector2(260, 14)
+
+[sub_resource type="Resource" id="Resource_uhsx4"]
+script = ExtResource("4_4hspe")
+dummy_action = 0
+block_mode = 0
+random_block_chance = 0.5
+dummy_jump_interval_frames = 45
+auto_reset_on_combo_drop = false
+auto_reset_delay_frames = 60
+fall_reset_y = 1600.0
+infinite_meter_p1 = false
+infinite_meter_p2 = false
+infinite_health_p1 = false
+infinite_health_p2 = false
+infinite_dash_p1 = false
+refill_health_on_idle = true
+show_hitboxes = true
+show_frame_data = true
+show_damage = true
+show_input_display = true
+playback_loop = true
+playback_loop_delay_frames = 60
+
+[node name="TrainingStage" type="Node2D"]
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(0, 110)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_43qku")
+
+[node name="Look" type="Polygon2D" parent="Floor"]
+color = Color(0.28, 0.3, 0.38, 1)
+polygon = PackedVector2Array(-1500, -110, 1500, -110, 1500, 110, -1500, 110)
+
+[node name="WallPillar" type="StaticBody2D" parent="."]
+position = Vector2(1130, -260)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallPillar"]
+shape = SubResource("RectangleShape2D_g4rk0")
+
+[node name="Look" type="Polygon2D" parent="WallPillar"]
+color = Color(0.28, 0.3, 0.38, 1)
+polygon = PackedVector2Array(-30, -260, 30, -260, 30, 260, -30, 260)
+
+[node name="PlatformLeft" type="StaticBody2D" parent="." groups=["platform"]]
+position = Vector2(-350, -183)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLeft"]
+shape = SubResource("RectangleShape2D_k3yxb")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="PlatformLeft"]
+color = Color(0.45, 0.5, 0.62, 1)
+polygon = PackedVector2Array(-130, -7, 130, -7, 130, 7, -130, 7)
+
+[node name="PlatformRight" type="StaticBody2D" parent="." groups=["platform"]]
+position = Vector2(350, -183)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformRight"]
+shape = SubResource("RectangleShape2D_mlusp")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="PlatformRight"]
+color = Color(0.45, 0.5, 0.62, 1)
+polygon = PackedVector2Array(-130, -7, 130, -7, 130, 7, -130, 7)
+
+[node name="PlatformTop" type="StaticBody2D" parent="." groups=["platform"]]
+position = Vector2(0, -353)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformTop"]
+shape = SubResource("RectangleShape2D_5qy3f")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="PlatformTop"]
+color = Color(0.45, 0.5, 0.62, 1)
+polygon = PackedVector2Array(-130, -7, 130, -7, 130, 7, -130, 7)
+
+[node name="Player1" parent="." instance=ExtResource("1_7nbxs")]
+position = Vector2(-160, 0)
+body_color = Color(0.35, 0.65, 1, 1)
+
+[node name="Player2" parent="." instance=ExtResource("1_7nbxs")]
+position = Vector2(160, 0)
+player_index = 2
+initial_facing = -1
+body_color = Color(1, 0.45, 0.35, 1)
+
+[node name="HitboxViz" type="Node2D" parent="."]
+script = ExtResource("2_2dd6p")
+
+[node name="TrainingMode" type="Node" parent="."]
+script = ExtResource("3_wtlr4")
+player_one_path = NodePath("../Player1")
+player_two_path = NodePath("../Player2")
+hitbox_visualizer_path = NodePath("../HitboxViz")
+settings = SubResource("Resource_uhsx4")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_dou72")
+training_mode_path = NodePath("../TrainingMode")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+script = ExtResource("6_mtjio")
+target_paths = Array[NodePath]([NodePath("../Player1"), NodePath("../Player2")])
+margin = Vector2(320, 220)
+min_zoom = 0.35
+max_zoom = 1.7
+smoothing = 8.0
