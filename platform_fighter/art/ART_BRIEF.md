@@ -3,7 +3,8 @@
 How to use this:
 1. Paste **Part 1** once at the start of a Nano Banana Pro chat.
 2. Run the prompts in **Part 2** in order.
-3. After step 1, attach your approved character sheet to every later prompt. Nano Banana Pro keeps a character consistent much better when it sees a reference image.
+3. For every pose, attach `art/raw/fighter/idle.png` and ask for an **edit** of it. Editing keeps the size and canvas; generating from scratch does not (Nano Banana scales every new figure to fill the frame, which is why crouch and jump came out 22% bigger).
+4. Before saving, check the result is a new image and the head looks the same size as in idle.
 
 Fill in each `[[ ... ]]` before pasting. Those are art decisions only you can make.
 
@@ -26,16 +27,24 @@ ART STYLE (keep this for every image):
   Fighting-game key-pose energy, not illustration-style stillness.
 - [[ mood / setting, e.g. "near-future city with ancient martial-arts temples" ]]
 
-TECHNICAL RULES FOR CHARACTER IMAGES:
-- Pure side view. The character faces RIGHT. (The game mirrors sprites for left.)
-- Full body, nothing cropped, feet visible.
-- Plain flat #00FF00 green background: no floor, no shadow, no gradient, no
-  scenery, no text. (I'll key out the green.)
-- Never use #00FF00 green anywhere on the character.
-- Same scale in every image: the character stands about 1/3 of the image height
-  tall, feet near the bottom, placed left of centre so attacks have room to
-  reach forward to the right.
-- One character, one pose per image unless I ask for a sheet.
+TECHNICAL RULES FOR CHARACTER IMAGES (every image, no exceptions):
+- Make each pose by EDITING the attached idle image: same canvas, same character,
+  same size; only the pose changes.
+- PNG, 1376 x 768. Flat solid green background (the same green as idle): no floor,
+  shadow, gradient, vignette or checkerboard. No green anywhere on the character.
+- SIZE IS SET BY THE HEAD, NOT THE BODY: the head (top of hair to chin) is 190 px
+  tall in every image, whatever the pose. Do not scale the figure to fill the
+  frame: a crouch is shorter than standing, a curled roll is smaller still.
+- Ground poses: soles of the feet on the same line as idle (y = 700, 68 px above
+  the bottom edge).
+- The torso stays where it is in idle (horizontal centre about x = 670). Attacks
+  reach into the empty space on the right; don't re-centre the character.
+- Pure side view facing RIGHT (no three-quarter turn). Whole body visible, at
+  least 40 px of green on every side, nothing cropped.
+- No effects in character images: no speed lines, dust, sparks, auras or
+  afterimages (those are separate images). A short motion smear on the striking
+  limb is OK.
+- Same outfit, colours and line weight as idle. One pose per image.
 
 GAME FEEL TO CONVEY: very fast, snappy, aggressive. Dashes leave speed lines and
 afterimages, hits have big sparks and impact frames, launchers send people flying
@@ -77,9 +86,9 @@ Same design, only the colours change. Right-facing side view, #00FF00 background
 Use this template:
 
 ```
-Using the attached character, draw ONE right-facing side-view pose: <POSE>.
-Same scale and placement as the character sheet, #00FF00 background, no effects
-unless described.
+Edit the attached idle image: change ONLY the pose to <POSE>. Keep the canvas,
+background, character, head size (190 px) and foot line exactly the same. This
+must be a new pose, different from the attached image.
 ```
 
 | File name | `<POSE>` |
@@ -123,10 +132,11 @@ unless described.
 Prompt template for attacks:
 
 ```
-Using the attached character, draw ONE right-facing side-view attack pose at the
-moment of impact: <ACTIVE POSE>. Exaggerated anime fighting-game key frame, motion
-smear on the striking limb, small impact flash at the point of contact.
-Same scale and foot placement as the character sheet, #00FF00 background.
+Edit the attached idle image: change ONLY the pose to the moment of impact of
+<ACTIVE POSE>. Exaggerated anime fighting-game key frame; a short motion smear on
+the striking limb is fine, no other effects. Keep the canvas, background,
+character, head size (190 px), foot line and torso position exactly the same;
+the attack reaches into the empty space on the right.
 ```
 
 Optional, for smoother animation: ask for the **windup** ("the instant before the strike, coiled") and the **recovery** ("pulling back into stance") of the same move.
